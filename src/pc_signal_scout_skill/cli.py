@@ -46,11 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Export
     export_parser = subparsers.add_parser("export", help="Export signals as JSON")
-    export_parser.add_argument("--output", "-o", type=argparse.FileType("w"), default=sys.stdout)
+    export_parser.add_argument("--output", "-o", type=str, default="-")
 
     # Import
     import_parser = subparsers.add_parser("import", help="Import signals from JSON")
-    import_parser.add_argument("--input", "-i", type=argparse.FileType("r"), default=sys.stdin)
+    import_parser.add_argument("--input", "-i", type=str, default="-")
 
     # Config
     config_parser = subparsers.add_parser("config", help="Show or set configuration")
@@ -61,7 +61,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def handle_add(scout: SignalScout, args: argparse.Namespace) -> int:
+def _open_output(path: str | Any) -> Any:
+    """Open output file or return stdout."""
+    if path == "-":
+        return sys.stdout
+    if hasattr(path, "write"):
+        return path
+    return open(path, "w")
+
+
+def _open_input(path: str | Any) -> Any:
+    """Open input file or return stdin."""
+    if path == "-":
+        return sys.stdin
+    if hasattr(path, "read"):
+        return path
+    return open(path, "r")
+
+
+def handle_add(scout: SignalScout, args: Any) -> int:
     """Handle add command."""
     try:
         signal = scout.add_signal(
@@ -78,7 +96,7 @@ def handle_add(scout: SignalScout, args: argparse.Namespace) -> int:
         return 1
 
 
-def handle_list(scout: SignalScout, args: argparse.Namespace) -> int:
+def handle_list(scout: SignalScout, args: Any) -> int:
     """Handle list command."""
     signals = scout.get_signals(
         source=args.source,
@@ -95,37 +113,49 @@ def handle_list(scout: SignalScout, args: argparse.Namespace) -> int:
     return 0
 
 
-def handle_stats(scout: SignalScout, _args: argparse.Namespace) -> int:
+def handle_stats(scout: SignalScout, _args: Any) -> int:
     """Handle stats command."""
     stats = scout.get_stats()
     print(json.dumps(stats, indent=2))
     return 0
 
 
-def handle_clear(scout: SignalScout, _args: argparse.Namespace) -> int:
+def handle_clear(scout: SignalScout, _args: Any) -> int:
     """Handle clear command."""
     count = scout.clear_signals()
     print(f"Cleared {count} signals")
     return 0
 
 
-def handle_export(scout: SignalScout, args: argparse.Namespace) -> int:
+def handle_export(scout: SignalScout, args: Any) -> int:
     """Handle export command."""
-    json_str = scout.export_json()
-    args.output.write(json_str)
-    args.output.write("\n")
+    output_file = _open_output(args.output)
+    should_close = output_file is not sys.stdout and not hasattr(args.output, "write")
+    try:
+        json_str = scout.export_json()
+        output_file.write(json_str)
+        output_file.write("\n")
+    finally:
+        if should_close:
+            output_file.close()
     return 0
 
 
-def handle_import(scout: SignalScout, args: argparse.Namespace) -> int:
+def handle_import(scout: SignalScout, args: Any) -> int:
     """Handle import command."""
-    json_str = args.input.read()
-    count = scout.import_json(json_str)
-    print(f"Imported {count} signals")
+    input_file = _open_input(args.input)
+    should_close = input_file is not sys.stdin and not hasattr(args.input, "read")
+    try:
+        json_str = input_file.read()
+        count = scout.import_json(json_str)
+        print(f"Imported {count} signals")
+    finally:
+        if should_close:
+            input_file.close()
     return 0
 
 
-def handle_config(scout: SignalScout, args: argparse.Namespace) -> int:
+def handle_config(scout: SignalScout, args: Any) -> int:
     """Handle config command."""
     if any(v is not None for v in [args.min_confidence, args.max_age_hours, args.sources]):
         # Update config

@@ -231,4 +231,4 @@ class TestSignal:
             metadata={},
         )
         with pytest.raises(AttributeError):
-            signal.id = "new"  # type: ignore[misc]
+            setattr(signal, "id", "new")

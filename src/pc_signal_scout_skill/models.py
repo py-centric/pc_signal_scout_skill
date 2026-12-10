@@ -1,7 +1,11 @@
 """Data models for pc_signal_scout_skill."""
 
+from __future__ import annotations
+
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +52,7 @@ class Signal:
         age = datetime.now() - self.timestamp
         return age.total_seconds() >= max_age_hours * 3600
 
-    def to_dict(self) -> dict[str, object]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert signal to dictionary."""
         return {
             "id": self.id,
@@ -61,7 +65,7 @@ class Signal:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, object]) -> "Signal":
+    def from_dict(cls, data: Mapping[str, Any]) -> "Signal":
         """Create signal from dictionary."""
         return cls(
             id=str(data["id"]),
