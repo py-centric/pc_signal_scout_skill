@@ -65,7 +65,7 @@ class Signal:
         }
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "Signal":
+    def from_dict(cls, data: Mapping[str, Any]) -> Signal:
         """Create signal from dictionary."""
         return cls(
             id=str(data["id"]),
